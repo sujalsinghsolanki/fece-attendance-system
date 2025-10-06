@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>QR Error</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: sans-serif; display: grid; place-content: center; min-height: 100vh; background: #f8d7da; color: #721c24; text-align: center; padding: 20px; }
+        h1 { color: #dc3545; }
+        p { margin-top: 10px; }
+    </style>
+</head>
+<body>
+    <h1>❌ Error</h1>
+    <p>{{ message | default('This QR code is invalid or has expired. Please ask your faculty for a new one.') }}</p>
+</body>
+</html>

@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Management - Face Attendance Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --gradient: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: var(--light);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            background: linear-gradient(45deg, #fff, #4cc9f0);
+            background-clip: text;         /* Standard */
+            -webkit-background-clip: text; /* For WebKit browsers */
+            color: transparent;            /* So the background shows through */
+            -webkit-text-fill-color: transparent;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 2rem;
+        }
+
+        .upload-card, .student-list-card {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .upload-area {
+            border: 2px dashed rgba(255,255,255,0.3);
+            border-radius: 15px;
+            padding: 3rem 2rem;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: 2rem;
+        }
+
+        .upload-area:hover {
+            border-color: #4361ee;
+            background: rgba(67, 97, 238, 0.1);
+        }
+
+        .upload-area i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            color: #4cc9f0;
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #4cc9f0;
+        }
+
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 10px;
+            color: var(--light);
+            font-size: 1rem;
+        }
+
+        .btn {
+            padding: 1rem 2rem;
+            background: var(--gradient);
+            border: none;
+            border-radius: 10px;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .student-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 1rem;
+            max-height: 500px;
+            overflow-y: auto;
+        }
+
+        .student-card {
+            background: rgba(255,255,255,0.05);
+            border-radius: 15px;
+            padding: 1rem;
+            text-align: center;
+        }
+
+        .student-photo {
+            width: 100px;
+            height: 100px;
+            border-radius: 50%;
+            object-fit: cover;
+            margin: 0 auto 1rem;
+            border: 3px solid #4361ee;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <h1><i class="fas fa-users"></i> Student Management</h1>
+            </div>
+            <nav>
+                <a href="/dashboard" style="color: white; text-decoration: none;">← Back to Dashboard</a>
+            </nav>
+        </div>
+
+        <div class="main-grid">
+            <!-- Upload Section -->
+            <div class="upload-card">
+                <h2 style="margin-bottom: 2rem; color: #4cc9f0;">
+                    <i class="fas fa-upload"></i> Add New Student
+                </h2>
+
+                <div class="upload-area" id="uploadArea">
+                    <i class="fas fa-cloud-upload-alt"></i>
+                    <h3>Click to Upload Photo</h3>
+                    <p>or drag and drop student photo here</p>
+                    <input type="file" id="photoInput" accept="image/*" style="display: none;">
+                </div>
+
+                <div class="form-group">
+                    <label for="studentName"><i class="fas fa-user"></i> Student Name</label>
+                    <input type="text" id="studentName" class="form-control" placeholder="Enter full name">
+                </div>
+
+                <div class="form-group">
+                    <label for="rollNumber"><i class="fas fa-id-card"></i> Roll Number</label>
+                    <input type="text" id="rollNumber" class="form-control" placeholder="Enter roll number">
+                </div>
+
+                <button class="btn" onclick="uploadStudent()" style="width: 100%;">
+                    <i class="fas fa-save"></i> Save Student
+                </button>
+
+                <div id="uploadStatus" style="margin-top: 1rem;"></div>
+            </div>
+
+            <!-- Student List -->
+            <div class="student-list-card">
+                <h2 style="margin-bottom: 2rem; color: #4cc9f0;">
+                    <i class="fas fa-list"></i> Registered Students
+                    <span id="studentCount" style="background: #4361ee; padding: 0.25rem 0.5rem; border-radius: 20px; font-size: 0.8rem; margin-left: 1rem;">0</span>
+                </h2>
+
+                <div class="student-grid" id="studentGrid">
+                    <!-- Students will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedPhoto = null;
+
+        // Handle file upload area
+        document.getElementById('uploadArea').addEventListener('click', () => {
+            document.getElementById('photoInput').click();
+        });
+
+        document.getElementById('photoInput').addEventListener('change', function(e) {
+            if (e.target.files.length > 0) {
+                selectedPhoto = e.target.files[0];
+                const uploadArea = document.getElementById('uploadArea');
+                uploadArea.innerHTML = `
+                    <i class="fas fa-check-circle" style="color: #4ade80;"></i>
+                    <h3>Photo Selected</h3>
+                    <p>${selectedPhoto.name}</p>
+                    <img src="${URL.createObjectURL(selectedPhoto)}" style="width: 100px; height: 100px; object-fit: cover; border-radius: 10px; margin-top: 1rem;">
+                `;
+            }
+        });
+
+        // Upload student function
+        async function uploadStudent() {
+            const name = document.getElementById('studentName').value.trim();
+            const rollNumber = document.getElementById('rollNumber').value.trim();
+
+            if (!name || !rollNumber || !selectedPhoto) {
+                showStatus('Please fill all fields and select a photo', 'error');
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('photo', selectedPhoto);
+            formData.append('name', name);
+            formData.append('roll_number', rollNumber);
+
+            try {
+                const response = await fetch('/api/upload_student_photo', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const data = await response.json();
+
+                if (data.status === 'success') {
+                    showStatus('Student added successfully!', 'success');
+                    resetForm();
+                    loadStudents();
+                } else {
+                    showStatus('Error: ' + data.message, 'error');
+                }
+            } catch (error) {
+                showStatus('Network error: ' + error.message, 'error');
+            }
+        }
+
+        function showStatus(message, type) {
+            const statusElement = document.getElementById('uploadStatus');
+            statusElement.innerHTML = `
+                <div style="padding: 1rem; border-radius: 10px; background: ${
+                    type === 'success' ? 'rgba(76, 201, 240, 0.2)' : 'rgba(247, 37, 133, 0.2)'
+                }; color: ${
+                    type === 'success' ? '#4cc9f0' : '#f72585'
+                };">
+                    <i class="fas fa-${type === 'success' ? 'check' : 'exclamation'}-circle"></i>
+                    ${message}
+                </div>
+            `;
+        }
+
+        function resetForm() {
+            document.getElementById('studentName').value = '';
+            document.getElementById('rollNumber').value = '';
+            selectedPhoto = null;
+            document.getElementById('uploadArea').innerHTML = `
+                <i class="fas fa-cloud-upload-alt"></i>
+                <h3>Click to Upload Photo</h3>
+                <p>or drag and drop student photo here</p>
+            `;
+        }
+
+        // Load student list
+        async function loadStudents() {
+            try {
+                const response = await fetch('/api/student_list');
+                const data = await response.json();
+
+                const studentGrid = document.getElementById('studentGrid');
+                const studentCount = document.getElementById('studentCount');
+
+                if (data.students && data.students.length > 0) {
+                    studentGrid.innerHTML = data.students.map(student => `
+                        <div class="student-card">
+                            <img src="${student.photo_url}" alt="${student.name}" class="student-photo" 
+                                 onerror="this.src='https://via.placeholder.com/100?text=No+Photo'">
+                            <h4>${student.name}</h4>
+                            <p style="color: #4cc9f0; font-size: 0.9rem;">${student.roll_number}</p>
+                        </div>
+                    `).join('');
+
+                    studentCount.textContent = data.students.length;
+                } else {
+                    studentGrid.innerHTML = `
+                        <div style="grid-column: 1 / -1; text-align: center; padding: 2rem; opacity: 0.7;">
+                            <i class="fas fa-users" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                            <p>No students registered yet</p>
+                        </div>
+                    `;
+                    studentCount.textContent = '0';
+                }
+            } catch (error) {
+                console.error('Error loading students:', error);
+            }
+        }
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', loadStudents);
+    </script>
+</body>
+</html>

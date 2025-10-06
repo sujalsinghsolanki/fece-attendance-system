@@ -1,0 +1,994 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Live Attendance - Face Attendance Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --danger: #f72585;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+            --gradient: linear-gradient(135deg, #4361ee 0%, #3a0ca3 100%);
+            --glass: rgba(255, 255, 255, 0.1);
+            --shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: var(--light);
+            min-height: 100vh;
+        }
+
+        .attendance-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .logo-icon {
+            width: 50px;
+            height: 50px;
+            background: var(--gradient);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+        }
+
+        .logo-text h1 {
+            font-size: 1.8rem;
+            background: linear-gradient(45deg, #fff, #4cc9f0);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+
+        .nav-links {
+            display: flex;
+            gap: 1rem;
+        }
+
+        .nav-link {
+            color: var(--light);
+            text-decoration: none;
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            transition: all 0.3s ease;
+        }
+
+        .nav-link:hover {
+            background: var(--glass);
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 2rem;
+        }
+
+        .control-panel {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: var(--shadow);
+        }
+
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #4cc9f0;
+        }
+
+        /* FIXED: Session dropdown visibility */
+        .form-control {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: rgba(255, 255, 255, 0.95) !important;
+            border: 2px solid rgba(255, 255, 255, 0.3);
+            border-radius: 10px;
+            color: #1a1a2e !important;
+            font-size: 1rem;
+            font-weight: 500;
+            transition: all 0.3s ease;
+        }
+
+        .form-control:focus {
+            outline: none;
+            border-color: #4361ee;
+            background: rgba(255, 255, 255, 1) !important;
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.3);
+        }
+
+        .form-control option {
+            background: white;
+            color: #1a1a2e;
+            font-weight: 500;
+            padding: 10px;
+        }
+
+        .btn-group {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .btn {
+            padding: 1rem;
+            border: none;
+            border-radius: 10px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 0.5rem;
+        }
+
+        .btn-primary {
+            background: var(--gradient);
+            color: white;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none !important;
+        }
+
+        .btn:hover:not(:disabled) {
+            transform: translateY(-2px);
+        }
+
+        .status-panel {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-top: 1rem;
+        }
+
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+        }
+
+        .status-label {
+            font-weight: 600;
+            color: #4cc9f0;
+            min-width: 120px;
+        }
+
+        .video-panel {
+            background: var(--glass);
+            backdrop-filter: blur(20px);
+            border-radius: 20px;
+            padding: 2rem;
+            border: 1px solid rgba(255,255,255,0.1);
+            box-shadow: var(--shadow);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .video-container {
+            flex: 1;
+            background: #000;
+            border-radius: 15px;
+            overflow: hidden;
+            position: relative;
+            margin-bottom: 1.5rem;
+            min-height: 400px;
+        }
+
+        #stream {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .video-overlay {
+            position: absolute;
+            top: 1rem;
+            left: 1rem;
+            background: rgba(0,0,0,0.7);
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-size: 0.9rem;
+            z-index: 10;
+        }
+
+        .attendance-list {
+            background: rgba(0,0,0,0.3);
+            border-radius: 15px;
+            padding: 1.5rem;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .attendance-list h3 {
+            margin-bottom: 1rem;
+            color: #4cc9f0;
+        }
+
+        #attendanceItems {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .attendance-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 0.5rem;
+            background: rgba(255,255,255,0.1);
+            border-radius: 8px;
+        }
+
+        /* IMPROVED QR MODAL STYLES */
+        .qr-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+            backdrop-filter: blur(10px);
+        }
+
+        .qr-modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            width: 90%;
+            max-width: 400px;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            text-align: center;
+            animation: modalSlideIn 0.3s ease-out;
+        }
+
+        @keyframes modalSlideIn {
+            from {
+                opacity: 0;
+                transform: scale(0.8) translateY(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .qr-modal h3 {
+            color: #4cc9f0;
+            margin-bottom: 1rem;
+        }
+
+        .qr-image {
+            max-width: 250px;
+            width: 100%;
+            margin: 1rem 0;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.3);
+        }
+
+        .qr-timer {
+            background: rgba(244, 67, 54, 0.1);
+            padding: 0.75rem;
+            border-radius: 10px;
+            color: #f44336;
+            font-weight: 600;
+            margin: 1rem 0;
+            border: 1px solid rgba(244, 67, 54, 0.3);
+        }
+
+        /* LOGOUT MODAL */
+        .logout-modal {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.8);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .logout-modal .modal-content {
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%);
+            border-radius: 20px;
+            padding: 2rem;
+            text-align: center;
+            box-shadow: 0 25px 50px rgba(0, 0, 0, 0.5);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            max-width: 400px;
+            width: 90%;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 1rem;
+            justify-content: center;
+            margin-top: 1.5rem;
+        }
+        
+        .btn-confirm {
+            background: var(--danger);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        .btn-cancel {
+            background: var(--secondary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+        }
+
+        @media (max-width: 1024px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="attendance-container">
+        <div class="header">
+            <div class="logo">
+                <div class="logo-icon">
+                    <i class="fas fa-camera"></i>
+                </div>
+                <div class="logo-text">
+                    <h1>Live Attendance</h1>
+                </div>
+            </div>
+            <nav class="nav-links">
+                <a href="/dashboard" class="nav-link"><i class="fas fa-home"></i> Dashboard</a>
+                <a href="/students" class="nav-link"><i class="fas fa-users"></i> Students</a>
+                <a href="/records" class="nav-link"><i class="fas fa-chart-bar"></i> Records</a>
+                <a href="#" class="nav-link" onclick="showLogoutModal()"><i class="fas fa-sign-out-alt"></i> Logout</a>
+            </nav>
+        </div>
+
+        <div class="main-grid">
+            <!-- Control Panel -->
+            <div class="control-panel">
+                <button class="btn" id="btnRefreshCamera" onclick="forceRefreshCamera()">
+    <i class="fas fa-sync-alt"></i> Refresh Camera
+</button>
+
+
+
+                <div class="form-group">
+                    <label for="faculty"><i class="fas fa-user-tie"></i> Faculty</label>
+                    <input type="text" id="faculty" class="form-control" placeholder="Enter faculty name" value="Dr. Smith">
+                </div>
+
+                <div class="form-group">
+                    <label for="subject"><i class="fas fa-book"></i> Subject</label>
+                    <input type="text" id="subject" class="form-control" placeholder="Enter subject name" value="Computer Science">
+                </div>
+
+                <div class="form-group">
+                    <label for="camera"><i class="fas fa-video"></i> Camera Source</label>
+                    <select id="camera" class="form-control"></select>
+                </div>
+
+                <div class="form-group">
+                    <label for="slot"><i class="fas fa-clock"></i> Lecture Slot</label>
+                    <select id="slot" class="form-control"></select>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-primary" id="btnStart">
+                        <i class="fas fa-play"></i> Start Session
+                    </button>
+                    <button class="btn btn-danger" id="btnStop" disabled>
+                        <i class="fas fa-stop"></i> Stop Session
+                    </button>
+                </div>
+
+                <div class="btn-group">
+                    <button class="btn btn-success" id="btnGenerateQR">
+                        <i class="fas fa-qrcode"></i> Generate QR
+                    </button>
+                    <button class="btn" style="background: #6c757d; color: white;" id="btnRefresh">
+                        <i class="fas fa-sync"></i> Refresh List
+                    </button>
+                </div>
+
+                <div class="status-panel">
+                    <h4><i class="fas fa-info-circle"></i> Session Status</h4>
+                    <div class="status-item">
+                        <span class="status-label">Status:</span>
+                        <span id="statusText">Ready to start session</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Camera:</span>
+                        <span id="cameraStatus">🔴 Off</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">CSV File:</span>
+                        <span id="csvName">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Slot:</span>
+                        <span id="slotName">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="status-label">Attendees:</span>
+                        <span id="attendeeCount">0</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Video Panel -->
+            <div class="video-panel">
+                <div class="video-container">
+                    <img id="stream" src="" alt="Live Video Feed">
+                    <div class="video-overlay">
+                        <i class="fas fa-circle" style="color: #f72585;"></i> 
+                        <span id="detectionStatus">Start session to begin detection</span>
+                    </div>
+                </div>
+
+                <div class="attendance-list">
+                    <h3><i class="fas fa-list-check"></i> Marked Attendance</h3>
+                    <div id="attendanceItems">
+                        <div class="attendance-item" style="text-align: center; opacity: 0.7;">
+                            No attendance marked yet
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- QR Modal -->
+    <div id="qrModal" class="qr-modal">
+        <div class="qr-modal-content">
+            <h3><i class="fas fa-qrcode"></i> Scan QR for Attendance</h3>
+            <p>Show this QR to students to mark attendance</p>
+            <img id="qrCodeImg" src="" alt="QR Code" class="qr-image">
+            <div class="qr-timer">
+                <i class="fas fa-clock"></i> Valid for: <span id="qrTimer">180</span> seconds
+            </div>
+            <div class="modal-buttons">
+                <button class="btn btn-primary" onclick="hideQrModal()">
+                    <i class="fas fa-times"></i> Close QR
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Logout Modal -->
+    <div id="logoutModal" class="logout-modal">
+        <div class="modal-content">
+            <i class="fas fa-sign-out-alt" style="font-size: 3rem; margin-bottom: 1rem; color: var(--danger);"></i>
+            <h3>Confirm Logout</h3>
+            <p>Are you sure you want to logout?</p>
+            <div class="modal-buttons">
+                <button class="btn-confirm" onclick="confirmLogout()">Yes, Logout</button>
+                <button class="btn-cancel" onclick="hideLogoutModal()">Cancel</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        class AttendanceManager {
+            constructor() {
+                this.isSessionActive = false;
+                this.currentCameraSource = 0;
+                this.attendees = new Set();
+                this.init();
+            }
+
+            async init() {
+                await this.loadCameras();
+                await this.loadSlots();
+                this.setupEventListeners();
+                this.startStatusUpdates();
+                console.log("Attendance Manager initialized");
+            }
+
+            async loadCameras() {
+                try {
+                    const response = await fetch('/api/cameras');
+                    const data = await response.json();
+                    const cameraSelect = document.getElementById('camera');
+                    
+                    cameraSelect.innerHTML = '';
+                    data.cameras.forEach(camera => {
+                        const option = document.createElement('option');
+                        option.value = camera;
+                        option.textContent = `Camera ${camera}`;
+                        cameraSelect.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error('Error loading cameras:', error);
+                }
+            }
+            
+            async loadSlots() {
+                try {
+                    const response = await fetch('/api/slots');
+                    const data = await response.json();
+                    const slotSelect = document.getElementById('slot');
+                    
+                    slotSelect.innerHTML = '';
+                    data.slots.forEach(slot => {
+                        const option = document.createElement('option');
+                        option.value = slot.id;
+                        option.textContent = `${slot.id}${slot.isCurrent ? ' • Current' : ''}`;
+                        if (slot.isCurrent) option.selected = true;
+                        slotSelect.appendChild(option);
+                    });
+                } catch (error) {
+                    console.error('Error loading slots:', error);
+                }
+            }
+
+            setupEventListeners() {
+                document.getElementById('btnStart').addEventListener('click', () => this.startSession());
+                document.getElementById('btnStop').addEventListener('click', () => this.stopSession());
+                document.getElementById('btnGenerateQR').addEventListener('click', () => this.generateQR());
+                document.getElementById('btnRefresh').addEventListener('click', () => this.refreshAttendance());
+            }
+
+            async startSession() {
+                const faculty = document.getElementById('faculty').value.trim();
+                const subject = document.getElementById('subject').value.trim();
+                const cameraSource = document.getElementById('camera').value;
+                const slotId = document.getElementById('slot').value;
+
+                if (!faculty || !subject) {
+                    this.updateStatus('Please enter faculty and subject', 'error');
+                    return;
+                }
+
+                this.updateStatus('Starting session...', 'loading');
+
+                try {
+                    const response = await fetch('/api/start_session', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            faculty,
+                            subject,
+                            camera_source: cameraSource,
+                            slot_id: slotId
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (response.ok && data.status === 'success') {
+                        this.isSessionActive = true;
+                        this.currentCameraSource = cameraSource;
+                        this.updateUIForActiveSession(data);
+                        this.updateStatus('Session active - Face detection running', 'success');
+                        this.updateCameraStatus(true);
+                    } else {
+                        this.updateStatus(data.message || 'Failed to start session', 'error');
+                    }
+                } catch (error) {
+                    console.error('Session start error:', error);
+                    this.updateStatus('Network error starting session', 'error');
+                }
+            }
+
+            updateUIForActiveSession(data) {
+                document.getElementById('btnStart').disabled = true;
+                document.getElementById('btnStop').disabled = false;
+                document.getElementById('btnGenerateQR').disabled = false;
+                
+                document.getElementById('csvName').textContent = data.csv || '-';
+                document.getElementById('slotName').textContent = data.slot_id || '-';
+                
+                // Start video stream with cache busting
+                document.getElementById('stream').src = `/video_feed?ts=${Date.now()}`;
+            }
+
+            async stopSession() {
+                this.updateStatus('Stopping session...', 'loading');
+
+                try {
+                    const response = await fetch('/api/stop_session', { method: 'POST' });
+                    const data = await response.json();
+
+                    if (data.status === 'success') {
+                        this.isSessionActive = false;
+                        this.updateUIForInactiveSession();
+                        this.updateStatus('Session stopped successfully', 'success');
+                        this.updateCameraStatus(false);
+                    } else {
+                        this.updateStatus(data.message || 'Failed to stop session', 'error');
+                    }
+                } catch (error) {
+                    console.error('Session stop error:', error);
+                    this.updateStatus('Network error stopping session', 'error');
+                }
+            }
+
+            updateUIForInactiveSession() {
+                document.getElementById('btnStart').disabled = false;
+                document.getElementById('btnStop').disabled = true;
+                document.getElementById('btnGenerateQR').disabled = true;
+                document.getElementById('stream').src = '';
+                
+                document.getElementById('csvName').textContent = '-';
+                document.getElementById('slotName').textContent = '-';
+                document.getElementById('attendeeCount').textContent = '0';
+            }
+
+            updateStatus(message, type) {
+                const statusElement = document.getElementById('statusText');
+                const detectionElement = document.getElementById('detectionStatus');
+                
+                statusElement.textContent = message;
+                detectionElement.textContent = message;
+
+                const colors = {
+                    loading: '#4cc9f0',
+                    success: '#4ade80',
+                    error: '#f75555',
+                    warning: '#f59e0b'
+                };
+
+                detectionElement.style.color = colors[type] || '#ffffff';
+            }
+
+            updateCameraStatus(isActive) {
+                const cameraStatusElement = document.getElementById('cameraStatus');
+                if (isActive) {
+                    cameraStatusElement.innerHTML = '🟢 Active';
+                    cameraStatusElement.style.color = '#4ade80';
+                } else {
+                    cameraStatusElement.innerHTML = '🔴 Off';
+                    cameraStatusElement.style.color = '#f75555';
+                }
+            }
+
+            async refreshAttendance() {
+                try {
+                    const response = await fetch('/api/attendance_detailed');
+                    const attendees = await response.json();
+                    
+                    this.updateAttendanceList(attendees);
+                    document.getElementById('attendeeCount').textContent = attendees.length;
+                } catch (error) {
+                    console.error('Error refreshing attendance:', error);
+                }
+            }
+
+            updateAttendanceList(attendees) {
+                const container = document.getElementById('attendanceItems');
+                container.innerHTML = '';
+
+                if (attendees.length === 0) {
+                    container.innerHTML = `
+                        <div class="attendance-item" style="text-align: center; opacity: 0.7;">
+                            No attendance marked yet
+                        </div>
+                    `;
+                    return;
+                }
+
+                attendees.forEach(attendee => {
+                    const item = document.createElement('div');
+                    item.className = 'attendance-item';
+                    item.innerHTML = `
+                        <span>${attendee['Student Name'] || attendee.name || 'Unknown'}</span>
+                        <span>${attendee.Timestamp || ''} ${attendee.LateMinutes ? `(${attendee.LateMinutes}m late)` : ''}</span>
+                    `;
+                    container.appendChild(item);
+                });
+            }
+
+            async generateQR() {
+                try {
+                    const getPosition = () => {
+                return new Promise((resolve, reject) => {
+                    if (!navigator.geolocation) {
+                        reject(new Error('Geolocation is not supported by your browser.'));
+                    } else {
+                        navigator.geolocation.getCurrentPosition(resolve, reject, {
+                            enableHighAccuracy: true,
+                            timeout: 8000,
+                            maximumAge: 0
+                        });
+                    }
+                });
+            };
+
+            try {
+                this.updateStatus('Getting your location...', 'loading');
+                const position = await getPosition();
+                const facultyLatitude = position.coords.latitude;
+                const facultyLongitude = position.coords.longitude;
+                console.log(`📍 Faculty Location: ${facultyLatitude}, ${facultyLongitude}`);
+
+                this.updateStatus('Pausing camera for QR generation...', 'loading');
+                await this.pauseCamera();
+
+                const response = await fetch('/api/generate_qr', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        faculty,
+                        subject,
+                        slot_id: slotId,
+                        csv_filename: csvFilename,
+                        // Location data backend ko bhej rahe hain
+                        latitude: facultyLatitude,
+                        longitude: facultyLongitude
+                    })
+                });
+                
+                // ... baaki ka code same rahega ...
+
+            } catch (error) {
+                console.error('QR generation error:', error);
+                await this.resumeCamera();
+                this.updateStatus('Failed to generate QR: ' + error.message, 'error');
+            }
+                    const faculty = document.getElementById('faculty').value;
+                    const subject = document.getElementById('subject').value;
+                    const slotId = document.getElementById('slot').value;
+                    const csvFilename = document.getElementById('csvName').textContent;
+
+                    if (!faculty || !subject || csvFilename === '-') {
+                        alert('Please start a session first before generating QR code.');
+                        return;
+                    }
+
+                    this.updateStatus('Pausing camera for QR generation...', 'loading');
+
+                    // Step 1: Pause camera
+                    await this.pauseCamera();
+
+                    // Step 2: Generate QR code
+                    const response = await fetch('/api/generate_qr', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            faculty,
+                            subject,
+                            slot_id: slotId,
+                            csv_filename: csvFilename
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.status === 'success') {
+                        this.showQRModal(data.image, data.expires_in_seconds);
+                        this.updateStatus('QR code generated - Camera paused', 'success');
+                    } else {
+                        // If QR fails, resume camera
+                        await this.resumeCamera();
+                        this.updateStatus('Error generating QR: ' + data.message, 'error');
+                    }
+                } catch (error) {
+                    console.error('QR generation error:', error);
+                    // Resume camera on error
+                    await this.resumeCamera();
+                    this.updateStatus('Failed to generate QR code', 'error');
+                }
+            }
+
+            async pauseCamera() {
+                try {
+                    const response = await fetch('/api/pause_camera', {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' }
+                    });
+                    
+                    if (response.ok) {
+                        document.getElementById('stream').src = '';
+                        this.updateCameraStatus(false);
+                        console.log('Camera paused successfully');
+                    }
+                } catch (error) {
+                    console.error('Error pausing camera:', error);
+                }
+            }
+
+            async resumeCamera() {
+    try {
+        const response = await fetch('/api/resume_camera', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                camera_source: this.currentCameraSource
+            })
+        });
+        
+        if (response.ok) {
+            this.updateCameraStatus(true);
+            // Small delay before restarting video feed
+            setTimeout(() => {
+                if (this.isSessionActive) {
+                    document.getElementById('stream').src = `/video_feed?ts=${Date.now()}`;
+                }
+            }, 1000);
+            console.log('Camera resumed successfully');
+            return true;
+        } else {
+            console.log("Failed to restart camera thread");
+            return false;
+        }
+    } catch (error) {
+        console.error('Camera resume error:', error);
+        return false;
+    }
+    function forceRefreshCamera() {
+    if (window.attendanceManager && window.attendanceManager.isSessionActive) {
+        console.log("🔄 Force refreshing camera...");
+        document.getElementById('stream').src = `/video_feed?ts=${Date.now()}`;
+        alert("Camera refreshed!");
+    }
+}
+}            showQRModal(imageSrc, expiresIn) {
+                document.getElementById('qrCodeImg').src = imageSrc;
+                document.getElementById('qrModal').style.display = 'flex';
+                
+                let timeLeft = expiresIn;
+                const timerElement = document.getElementById('qrTimer');
+                
+                const timer = setInterval(() => {
+                    timeLeft--;
+                    timerElement.textContent = timeLeft;
+                    
+                    if (timeLeft <= 0) {
+                        clearInterval(timer);
+                        this.hideQRModal();
+                    }
+                }, 1000);
+                
+                window.qrTimer = timer;
+            }
+            
+            async hideQRModal() {
+    console.log("🎯 Closing QR and restarting camera...");
+    
+    // 1. Hide modal
+    document.getElementById('qrModal').style.display = 'none';
+    
+    // 2. Clear timer
+    if (window.qrTimer) {
+        clearInterval(window.qrTimer);
+        window.qrTimer = null;
+    }
+    
+    // 3. ALWAYS try to resume camera, even if session not active
+    try {
+        console.log("📹 Calling resumeCamera...");
+        const success = await this.resumeCamera();
+        
+        if (success) {
+            console.log("✅ Camera resume successful");
+            this.updateStatus('Camera resumed - Ready for attendance', 'success');
+            
+            // Double ensure video stream loads
+            setTimeout(() => {
+                console.log("🔄 Final video stream refresh...");
+                const streamElement = document.getElementById('stream');
+                if (streamElement) {
+                    streamElement.src = `/video_feed?ts=${Date.now()}`;
+                }
+            }, 1000);
+        } else {
+            console.log("❌ Camera resume failed");
+            this.updateStatus('Camera resume failed - Please refresh page', 'error');
+        }
+    } catch (error) {
+        console.error("💥 Camera resume error:", error);
+        this.updateStatus('Camera error - Try refreshing page', 'error');
+    }
+}
+        } // <-- End of AttendanceManager class
+
+        // Global modal functions
+        function showLogoutModal() {
+            document.getElementById('logoutModal').style.display = 'flex';
+        }
+
+        function hideLogoutModal() {
+            document.getElementById('logoutModal').style.display = 'none';
+        }
+
+        async function confirmLogout() {
+            try {
+                const response = await fetch('/api/logout');
+                if (response.ok) {
+                    window.location.href = '/login';
+                } else {
+                    alert('Logout failed. Please try again.');
+                }
+            } catch (error) {
+                console.error('Logout error:', error);
+                window.location.href = '/login';
+            }
+        }
+
+        function hideQrModal() {
+            if (window.attendanceManager) {
+                window.attendanceManager.hideQRModal();
+            }
+        }
+
+        // Initialize when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            window.attendanceManager = new AttendanceManager();
+        });
+
+        // Close modals when clicking outside
+        window.onclick = function(event) {
+            if (event.target === document.getElementById('qrModal')) {
+                hideQrModal();
+            }
+            if (event.target === document.getElementById('logoutModal')) {
+                hideLogoutModal();
+            }
+        }
+    </script>
+</body>
+</html>

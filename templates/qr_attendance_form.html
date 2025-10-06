@@ -1,0 +1,221 @@
+```html
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Mark Attendance - Live Face Recognition</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <style>
+        body { font-family: sans-serif; margin: 0; padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white; min-height: 100vh; display: flex; align-items: center; justify-content: center; }
+        .container { background: white; padding: 1.5rem; border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2); max-width: 500px; width: 90%; margin: 2rem auto; color: #333; }
+        h2 { margin-bottom: 1rem; color: #2d3748; text-align: center; }
+        .session-info { background: #f7fafc; padding: 15px; border-radius: 10px;
+            margin-bottom: 20px; border-left: 4px solid #667eea; }
+        .session-info p { margin: 5px 0; color: #4a5568; }
+        .camera-container { position: relative; margin: 20px 0; background: #000;
+            border-radius: 10px; overflow: hidden; min-height: 250px;
+            display: flex; align-items: center; justify-content: center; }
+        #video { width: 100%; height: auto; transform: scaleX(-1); }
+        button { width: 100%; padding: 15px; border: none; border-radius: 10px;
+            font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.3s;
+            background: #48bb78; color: white; margin-top: 10px; }
+        #stopBtn { background: #e53e3e; }
+        .status { text-align: center; padding: 15px; border-radius: 8px; margin: 15px 0;
+            font-weight: 600; font-size: 16px; border: 2px solid transparent; transition: all 0.3s; }
+        .status.info { background: #ebf8ff; color: #2b6cb0; border-color: #90cdf4; }
+        .status.success { background: #f0fff4; color: #2f855a; border-color: #9ae6b4; }
+        .status.error { background: #fff5f5; color: #c53030; border-color: #feb2b2; }
+        .status.warn { background: #fffaf0; color: #dd6b20; border-color: #fbd38d; }
+        .hidden { display: none; }
+        .attendee-list-container { margin-top: 25px; padding: 15px; background-color: #f7fafc;
+            border-radius: 10px; max-height: 150px; overflow-y: auto; }
+        .attendee-list-container h4 { margin: 0 0 10px 0; color: #2d3748; }
+        #attendeeList { list-style: none; padding: 0; margin: 0; }
+        #attendeeList li { padding: 5px 0; color: #4a5568; border-bottom: 1px solid #e2e8f0;
+            font-size: 14px; }
+        #attendeeList li:last-child { border-bottom: none; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>📸 Live Face Attendance</h2>
+    <div class="session-info">
+        <p><strong>Faculty:</strong> {{ faculty }}</p>
+        <p><strong>Subject:</strong> {{ subject }}</p>
+        <p><strong>Slot:</strong> {{ slot }}</p>
+    </div>
+    <div class="camera-container">
+        <video id="video" autoplay playsinline></video>
+    </div>
+    <button id="startBtn">Start Camera</button>
+    <button id="stopBtn" class="hidden">Stop Camera</button>
+    <div id="status" class="status info">Click "Start Camera" to begin.</div>
+    <input type="hidden" id="token" value="{{ token }}">
+
+    <div class="attendee-list-container">
+        <h4>✅ Attendance Marked For:</h4>
+        <ul id="attendeeList"></ul>
+    </div>
+</div>
+
+<script>
+const video = document.getElementById('video');
+const startBtn = document.getElementById('startBtn');
+const stopBtn = document.getElementById('stopBtn');
+const statusDiv = document.getElementById('status');
+const token = document.getElementById('token').value;
+const attendeeList = document.getElementById('attendeeList');
+
+let stream = null;
+let processingInterval = null;
+let attendeeListInterval = null;
+let isProcessing = false;
+let studentLocation = null; // save once
+
+// Status updater
+function setStatus(type, message) {
+    statusDiv.className = `status ${type}`;
+    statusDiv.textContent = message;
+}
+
+// Get student location
+async function getStudentLocation() {
+    return new Promise((resolve, reject) => {
+        if (!navigator.geolocation) {
+            reject(new Error('Geolocation is not supported.'));
+        }
+        setStatus('info', 'Getting your location...');
+        navigator.geolocation.getCurrentPosition(
+            (pos) => {
+                studentLocation = {
+                    latitude: pos.coords.latitude,
+                    longitude: pos.coords.longitude
+                };
+                console.log('📍 Student Location:', studentLocation);
+                resolve(studentLocation);
+            },
+            (err) => reject(new Error('Location permission denied.')),
+            { enableHighAccuracy: true, timeout: 10000 }
+        );
+    });
+}
+
+// Camera start
+startBtn.addEventListener('click', async () => {
+    try {
+        await getStudentLocation(); // location before camera
+        startBtn.disabled = true;
+        setStatus('info', 'Starting camera...');
+        const constraints = { video: { facingMode: 'user', width: { ideal: 640 } }, audio: false };
+        stream = await navigator.mediaDevices.getUserMedia(constraints);
+        video.srcObject = stream;
+
+        startBtn.classList.add('hidden');
+        stopBtn.classList.remove('hidden');
+        setStatus('info', '🎥 Camera active. Looking for a face...');
+
+        processingInterval = setInterval(processFrame, 2000);
+        updateAttendanceList();
+        attendeeListInterval = setInterval(updateAttendanceList, 5000);
+    } catch (err) {
+        setStatus('error', `Error: ${err.message}`);
+        startBtn.disabled = false;
+    }
+});
+
+stopBtn.addEventListener('click', () => {
+    if (stream) stream.getTracks().forEach(track => track.stop());
+    clearInterval(processingInterval);
+    clearInterval(attendeeListInterval);
+    startBtn.classList.remove('hidden');
+    stopBtn.classList.add('hidden');
+    setStatus('info', 'Camera stopped. Click "Start Camera" again.');
+});
+
+// Frame processor (with location)
+async function processFrame() {
+    if (!stream || isProcessing || !studentLocation) {
+        if (!studentLocation) setStatus('warn', 'Waiting for location...');
+        return;
+    }
+    isProcessing = true;
+
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    const ctx = canvas.getContext('2d');
+    ctx.translate(canvas.width, 0);
+    ctx.scale(-1, 1);
+    ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+    const imageData = canvas.toDataURL('image/jpeg', 0.8);
+
+    try {
+        const response = await fetch('/api/process_frame', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                image_data: imageData,
+                token: token,
+                student_lat: studentLocation.latitude,
+                student_lon: studentLocation.longitude
+            })
+        });
+
+        const data = await response.json();
+        switch (data.status) {
+            case 'recognized':
+                setStatus('success', `✅ ${data.message}`);
+                clearInterval(processingInterval);
+                stopBtn.disabled = true;
+                break;
+            case 'unknown_face':
+                setStatus('warn', `🤔 ${data.message}`);
+                break;
+            case 'no_face':
+                setStatus('info', `👀 ${data.message}`);
+                break;
+            case 'error':
+                setStatus('error', `❌ ${data.message}`);
+                clearInterval(processingInterval);
+                clearInterval(attendeeListInterval);
+                break;
+        }
+    } catch (err) {
+        setStatus('error', 'Network Error.');
+    }
+    isProcessing = false;
+}
+
+// Attendance list fetch
+async function updateAttendanceList() {
+    try {
+        const res = await fetch('/api/qr_session_status', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ token: token })
+        });
+        const data = await res.json();
+        if (data.status === 'success') {
+            attendeeList.innerHTML = '';
+            if (data.attendees.length === 0) {
+                attendeeList.innerHTML = '<li>No one has checked in yet.</li>';
+            } else {
+                data.attendees.forEach(name => {
+                    const li = document.createElement('li');
+                    li.textContent = name;
+                    attendeeList.appendChild(li);
+                });
+            }
+        }
+    } catch (err) {
+        console.error('List fetch failed:', err);
+    }
+}
+
+// Initial list fetch
+updateAttendanceList();
+</script>
+</body>
+</html>

@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Attendance Records - Face Attendance Pro</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #4361ee;
+            --secondary: #3a0ca3;
+            --success: #4cc9f0;
+            --dark: #1a1a2e;
+            --light: #f8f9fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', system-ui, sans-serif;
+        }
+
+        body {
+            background: linear-gradient(135deg, #0f0c29 0%, #302b63 50%, #24243e 100%);
+            color: var(--light);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+
+        .logo h1 {
+            font-size: 2rem;
+            background: linear-gradient(45deg, #fff, #4cc9f0);
+            background-clip: text;         /* Standard */
+            -webkit-background-clip: text; /* For WebKit browsers */
+            color: transparent;            /* So the background shows through */
+            -webkit-text-fill-color: transparent;
+        }
+
+        .filters {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: #4cc9f0;
+        }
+
+        .filter-control {
+            padding: 0.75rem;
+            background: rgba(255,255,255,0.1);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 8px;
+            color: var(--light);
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: rgba(255,255,255,0.1);
+            border-radius: 15px;
+            padding: 1.5rem;
+            text-align: center;
+        }
+
+        .stat-number {
+            font-size: 2rem;
+            font-weight: 700;
+            background: linear-gradient(45deg, #4361ee, #4cc9f0);
+            background-clip: text;         /* Standard */
+            -webkit-background-clip: text; /* For WebKit browsers */
+            color: transparent;            /* So the background shows through */
+            -webkit-text-fill-color: transparent;
+        }
+
+        .records-table {
+            background: rgba(255,255,255,0.1);
+            backdrop-filter: blur(20px);
+            border-radius: 15px;
+            overflow: hidden;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        th {
+            background: rgba(67, 97, 238, 0.3);
+            font-weight: 600;
+        }
+
+        .btn {
+            padding: 0.75rem 1.5rem;
+            background: linear-gradient(135deg, #4361ee, #3a0ca3);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <div class="logo">
+                <h1><i class="fas fa-chart-bar"></i> Attendance Records</h1>
+            </div>
+            <nav>
+                <a href="/dashboard" style="color: white; text-decoration: none;">← Back to Dashboard</a>
+            </nav>
+        </div>
+
+        <!-- Filters -->
+        <div class="filters">
+            <div class="filter-group">
+                <label><i class="fas fa-user-tie"></i> Faculty</label>
+                <input type="text" id="filterFaculty" class="filter-control" placeholder="Filter by faculty">
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-book"></i> Subject</label>
+                <input type="text" id="filterSubject" class="filter-control" placeholder="Filter by subject">
+            </div>
+            <div class="filter-group">
+                <label><i class="fas fa-calendar"></i> Date</label>
+                <input type="date" id="filterDate" class="filter-control">
+            </div>
+            <div class="filter-group" style="grid-column: 1 / -1; display: flex; gap: 1rem; align-items: end;">
+                <button class="btn" onclick="applyFilters()">
+                    <i class="fas fa-filter"></i> Apply Filters
+                </button>
+                <button class="btn" onclick="downloadRecords()" style="background: #4cc9f0;">
+                    <i class="fas fa-download"></i> Download CSV
+                </button>
+                <button class="btn" onclick="resetFilters()" style="background: #6c757d;">
+                    <i class="fas fa-refresh"></i> Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Statistics -->
+        <div class="stats">
+            <div class="stat-card">
+                <div class="stat-number" id="totalRecords">0</div>
+                <div>Total Records</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="totalSessions">0</div>
+                <div>Sessions</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="uniqueStudents">0</div>
+                <div>Unique Students</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-number" id="avgAttendance">0%</div>
+                <div>Average Attendance</div>
+            </div>
+        </div>
+
+        <!-- Records Table -->
+        <div class="records-table">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Student Name</th>
+                        <th>Faculty</th>
+                        <th>Subject</th>
+                        <th>Timestamp</th>
+                        <th>Late (min)</th>
+                        <th>Slot</th>
+                        <th>Date</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsBody">
+                    <!-- Records will be loaded here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        class RecordsManager {
+            constructor() {
+                this.records = [];
+                this.init();
+            }
+
+            async init() {
+                await this.loadRecords();
+                this.setupEventListeners();
+            }
+
+            async loadRecords(filters = {}) {
+                try {
+                    const queryParams = new URLSearchParams(filters).toString();
+                    const response = await fetch(`/api/attendance_records?${queryParams}`);
+                    const data = await response.json();
+
+                    if (data.records) {
+                        this.records = data.records;
+                        this.displayRecords();
+                        this.updateStatistics(data);
+                    }
+                } catch (error) {
+                    console.error('Error loading records:', error);
+                }
+            }
+
+            displayRecords() {
+                const tbody = document.getElementById('recordsBody');
+                
+                if (this.records.length === 0) {
+                    tbody.innerHTML = `
+                        <tr>
+                            <td colspan="7" style="text-align: center; padding: 2rem; opacity: 0.7;">
+                                <i class="fas fa-inbox" style="font-size: 3rem; margin-bottom: 1rem;"></i>
+                                <p>No attendance records found</p>
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tbody.innerHTML = this.records.map(record => `
+                    <tr>
+                        <td>${record['Student Name'] || 'N/A'}</td>
+                        <td>${record.Faculty || 'N/A'}</td>
+                        <td>${record.Subject || 'N/A'}</td>
+                        <td>${record.Timestamp || 'N/A'}</td>
+                        <td style="color: ${record.LateMinutes > 0 ? '#f59e0b' : '#4ade80'}">
+                            ${record.LateMinutes || 0}
+                        </td>
+                        <td>${record.Slot || 'N/A'}</td>
+                        <td>${record.Date ? new Date(record.Date).toLocaleDateString() : 'N/A'}</td>
+                    </tr>
+                `).join('');
+            }
+
+            updateStatistics(data) {
+                document.getElementById('totalRecords').textContent = data.total_records || 0;
+                document.getElementById('totalSessions').textContent = data.total_files || 0;
+                
+                // Calculate unique students and average attendance
+                if (this.records.length > 0) {
+                    const uniqueStudents = new Set(this.records.map(r => r['Student Name'])).size;
+                    document.getElementById('uniqueStudents').textContent = uniqueStudents;
+                    
+                    // Simple average calculation (you can enhance this)
+                    const onTime = this.records.filter(r => (r.LateMinutes || 0) === 0).length;
+                    const avg = this.records.length > 0 ? Math.round((onTime / this.records.length) * 100) : 0;
+                    document.getElementById('avgAttendance').textContent = avg + '%';
+                }
+            }
+
+            setupEventListeners() {
+                // Add real-time filtering as user types
+                ['filterFaculty', 'filterSubject', 'filterDate'].forEach(id => {
+                    document.getElementById(id).addEventListener('input', () => {
+                        clearTimeout(this.filterTimeout);
+                        this.filterTimeout = setTimeout(() => this.applyFilters(), 500);
+                    });
+                });
+            }
+
+            applyFilters() {
+                const filters = {
+                    faculty: document.getElementById('filterFaculty').value,
+                    subject: document.getElementById('filterSubject').value,
+                    date: document.getElementById('filterDate').value
+                };
+
+                this.loadRecords(filters);
+            }
+
+            resetFilters() {
+                document.getElementById('filterFaculty').value = '';
+                document.getElementById('filterSubject').value = '';
+                document.getElementById('filterDate').value = '';
+                this.loadRecords();
+            }
+
+            async downloadRecords() {
+                const filters = {
+                    faculty: document.getElementById('filterFaculty').value,
+                    subject: document.getElementById('filterSubject').value,
+                    date: document.getElementById('filterDate').value
+                };
+
+                const queryParams = new URLSearchParams(filters).toString();
+                window.open(`/api/download_records?${queryParams}`, '_blank');
+            }
+        }
+
+        // Initialize records manager
+        document.addEventListener('DOMContentLoaded', () => {
+            window.recordsManager = new RecordsManager();
+        });
+
+        // Global functions for buttons
+        function applyFilters() {
+            window.recordsManager.applyFilters();
+        }
+
+        function resetFilters() {
+            window.recordsManager.resetFilters();
+        }
+
+        function downloadRecords() {
+            window.recordsManager.downloadRecords();
+        }
+    </script>
+</body>
+</html>
